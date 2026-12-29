@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="Track household supplies and build a shopping checklist offline.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Household Stock Tracker</title>
+
+  <!-- Relative paths so the app works on GitHub Pages -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>Stock Tracker</h1>
+        <p id="summary-text" class="summary">0 items</p>
+      </div>
+      <button id="add-btn" class="btn btn-primary" type="button">+ Add</button>
+    </header>
+
+    <!-- Main navigation tabs -->
+    <nav class="tabs" aria-label="Views">
+      <button class="tab active" type="button" data-tab="stock" aria-selected="true">
+        Stock
+      </button>
+      <button class="tab" type="button" data-tab="shopping" aria-selected="false">
+        Shopping
+        <span id="shopping-badge" class="badge" hidden>0</span>
+      </button>
+    </nav>
+
+    <main>
+      <!-- Stock View -->
+      <section id="stock-view" class="view">
+        <div class="toolbar">
+          <label class="sr-only" for="category-filter">Filter by category</label>
+          <select id="category-filter" class="select">
+            <option value="all">All categories</option>
+          </select>
+        </div>
+
+        <ul id="stock-list" class="item-list"></ul>
+        <p id="stock-empty" class="empty-state" hidden>
+          No items yet. Tap <strong>+ Add</strong> to track your first household item.
+        </p>
+      </section>
+
+      <!-- Shopping Checklist View -->
+      <section id="shopping-view" class="view" hidden>
+        <p class="view-hint">Tick an item when you buy it to add it back to stock.</p>
+        <ul id="shopping-list" class="item-list"></ul>
+        <p id="shopping-empty" class="empty-state" hidden>
+          All stocked up! No items are at or below their minimum level.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Item Dialog -->
+  <dialog id="item-dialog" class="dialog">
+    <form id="item-form" class="form">
+      <h2 id="dialog-title">Add Item</h2>
+      <input type="hidden" id="item-id">
+
+      <div class="field">
+        <label for="item-name">Item name</label>
+        <input id="item-name" type="text" required maxlength="60" placeholder="e.g. Milk" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="item-category">Category</label>
+        <input id="item-category" type="text" required maxlength="40" list="category-options" placeholder="e.g. Dairy" autocomplete="off">
+        <datalist id="category-options">
+          <option value="Pantry"></option>
+          <option value="Dairy"></option>
+          <option value="Produce"></option>
+          <option value="Cleaning"></option>
+          <option value="Toiletries"></option>
+          <option value="Other"></option>
+        </datalist>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="item-quantity">Quantity</label>
+          <input id="item-quantity" type="number" required min="0" step="any" inputmode="decimal" value="1">
+        </div>
+        <div class="field">
+          <label for="item-unit">Unit</label>
+          <input id="item-unit" type="text" required maxlength="20" list="unit-options" placeholder="e.g. L" autocomplete="off">
+          <datalist id="unit-options">
+            <option value="pcs"></option>
+            <option value="packs"></option>
+            <option value="bottles"></option>
+            <option value="kg"></option>
+            <option value="g"></option>
+            <option value="L"></option>
+            <option value="ml"></option>
+          </datalist>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="item-min">Minimum level</label>
+        <input id="item-min" type="number" required min="0" step="any" inputmode="decimal" value="1">
+        <small class="hint">Items at or below this number are marked "Low".</small>
+      </div>
+
+      <div class="dialog-actions">
+        <button id="item-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Quantity Bought Dialog (opened when ticking a Shopping checklist item) -->
+  <dialog id="buy-dialog" class="dialog">
+    <form id="buy-form" class="form">
+      <h2>Add Bought Stock</h2>
+      <p id="buy-label" class="buy-label"></p>
+      <input type="hidden" id="buy-item-id">
+
+      <div class="field">
+        <label for="buy-quantity">Quantity bought</label>
+        <input id="buy-quantity" type="number" required min="0.01" step="any" inputmode="decimal">
+      </div>
+
+      <div class="dialog-actions">
+        <button id="buy-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button class="btn btn-primary" type="submit">Add to Stock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./app.js"></script>
+</body>
+</html>

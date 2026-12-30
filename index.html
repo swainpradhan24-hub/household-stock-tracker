@@ -54,13 +54,26 @@
 
       <!-- Shopping Checklist View -->
       <section id="shopping-view" class="view" hidden>
-        <p class="view-hint">Tick an item when you buy it to add it back to stock.</p>
+        <div class="shopping-bar">
+          <p class="view-hint">Tick an item when you buy it to add it back to stock.</p>
+          <button id="share-btn" class="btn btn-secondary btn-compact" type="button">Share List</button>
+        </div>
         <ul id="shopping-list" class="item-list"></ul>
         <p id="shopping-empty" class="empty-state" hidden>
           All stocked up! No items are at or below their minimum level.
         </p>
       </section>
     </main>
+
+    <!-- Backup Controls -->
+    <footer class="backup-bar">
+      <button id="export-btn" class="btn btn-secondary btn-compact" type="button">Export JSON</button>
+      <button id="import-btn" class="btn btn-secondary btn-compact" type="button">Import JSON</button>
+      <input id="import-input" type="file" accept=".json,application/json" hidden>
+    </footer>
+
+    <!-- Brief feedback message (e.g. Copied / Imported) -->
+    <p id="status-toast" class="toast" role="status" aria-live="polite" hidden></p>
   </div>
 
   <!-- Add / Edit Item Dialog -->

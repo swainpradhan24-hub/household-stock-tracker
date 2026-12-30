@@ -19,6 +19,13 @@ const stockList = document.getElementById('stock-list');
 const stockEmpty = document.getElementById('stock-empty');
 const shoppingList = document.getElementById('shopping-list');
 const shoppingEmpty = document.getElementById('shopping-empty');
+const shareBtn = document.getElementById('share-btn');
+const exportBtn = document.getElementById('export-btn');
+const importBtn = document.getElementById('import-btn');
+const importInput = document.getElementById('import-input');
+const statusToast = document.getElementById('status-toast');
+
+let toastTimer = null;
 
 // Add / Edit dialog elements
 const itemDialog = document.getElementById('item-dialog');
@@ -68,6 +75,15 @@ function cleanNumber(value) {
 
 function makeId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function showToast(message) {
+  statusToast.textContent = message;
+  statusToast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    statusToast.hidden = true;
+  }, 2500);
 }
 
 // Safely escape user text before placing in HTML
@@ -161,6 +177,7 @@ function renderShoppingList(lowItems) {
 
   shoppingList.innerHTML = '';
   shoppingEmpty.hidden = sorted.length > 0;
+  shareBtn.disabled = sorted.length === 0;
 
   for (const item of sorted) {
     const li = document.createElement('li');
@@ -243,6 +260,160 @@ function openBuyDialog(id) {
   buyDialog.showModal();
   buyQuantityInput.focus();
   buyQuantityInput.select();
+}
+
+// --- Backup (Export / Import JSON) ---
+
+function exportBackup() {
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    items
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json'
+  });
+  const url = URL.createObjectURL(blob);
+  const dateStamp = new Date().toISOString().slice(0, 10);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `household-stock-backup-${dateStamp}.json`;
+  link.click();
+
+  // Delay revoking so mobile browsers finish starting the download
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Backup exported');
+}
+
+// Validate and clean a single imported item; returns null if invalid
+function parseImportedItem(raw, usedIds) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+  const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+  const category = typeof raw.category === 'string' ? raw.category.trim() : '';
+  const unit = typeof raw.unit === 'string' ? raw.unit.trim() : '';
+  const quantity = raw.quantity;
+  const minLevel = raw.minLevel;
+
+  if (!name || !category || !unit) return null;
+  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity < 0) return null;
+  if (typeof minLevel !== 'number' || !Number.isFinite(minLevel) || minLevel < 0) return null;
+
+  let id = typeof raw.id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(raw.id.trim())
+    ? raw.id.trim()
+    : makeId();
+  while (usedIds.has(id)) {
+    id = makeId();
+  }
+  usedIds.add(id);
+
+  return {
+    id,
+    name: name.slice(0, 60),
+    category: category.slice(0, 40),
+    quantity: cleanNumber(quantity),
+    unit: unit.slice(0, 20),
+    minLevel: cleanNumber(minLevel)
+  };
+}
+
+async function handleImportFile(event) {
+  const file = event.target.files[0];
+  importInput.value = '';
+  if (!file) return;
+
+  let parsed;
+  try {
+    parsed = JSON.parse(await file.text());
+  } catch {
+    alert('Invalid backup file: could not parse JSON.');
+    return;
+  }
+
+  // Support both { items: [...] } backup objects and plain item arrays
+  const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.items) ? parsed.items : null;
+  if (!list) {
+    alert('Invalid backup file: expected a list of stock items.');
+    return;
+  }
+
+  const usedIds = new Set();
+  const importedItems = [];
+  for (const raw of list) {
+    const clean = parseImportedItem(raw, usedIds);
+    if (!clean) {
+      alert('Invalid backup file: one or more items are missing required fields or have invalid numbers.');
+      return;
+    }
+    importedItems.push(clean);
+  }
+
+  const message = items.length > 0
+    ? `Overwrite your current ${items.length} item(s) with ${importedItems.length} item(s) from this backup?`
+    : `Import ${importedItems.length} item(s) from this backup?`;
+
+  if (!confirm(message)) return;
+
+  items = importedItems;
+  saveItems();
+  render();
+  showToast(`Imported ${items.length} item(s)`);
+}
+
+// --- Share Shopping List ---
+
+function buildShoppingText(lowItems) {
+  const sorted = [...lowItems].sort((a, b) => a.name.localeCompare(b.name));
+  const lines = sorted.map(
+    (item) => `- ${item.name} (have ${item.quantity} / min ${item.minLevel} ${item.unit})`
+  );
+  return `Shopping List:\n${lines.join('\n')}`;
+}
+
+async function copyToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  // Fallback for browsers without navigator.clipboard
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  const ok = document.execCommand('copy');
+  textarea.remove();
+  if (!ok) throw new Error('Copy failed');
+}
+
+async function shareShoppingList() {
+  const lowItems = items.filter(isLowStock);
+  if (lowItems.length === 0) return;
+
+  const text = buildShoppingText(lowItems);
+
+  // Use native Web Share API when supported
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Shopping List', text });
+      return;
+    } catch (err) {
+      // Stop quietly if the user closed the share sheet
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  // Fall back to copying the list to the clipboard
+  try {
+    await copyToClipboard(text);
+    showToast('Shopping list copied');
+  } catch {
+    alert('Could not share or copy the shopping list.');
+  }
 }
 
 // --- Event Listeners ---
@@ -336,6 +507,11 @@ buyCancelBtn.addEventListener('click', () => buyDialog.close());
 
 // Re-render if the buy dialog is dismissed (Cancel or Esc) so the checkbox resets
 buyDialog.addEventListener('close', render);
+
+shareBtn.addEventListener('click', shareShoppingList);
+exportBtn.addEventListener('click', exportBackup);
+importBtn.addEventListener('click', () => importInput.click());
+importInput.addEventListener('change', handleImportFile);
 
 // --- Register Service Worker for offline PWA support ---
 

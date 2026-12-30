@@ -1,6 +1,7 @@
 // Household Stock Tracker - Vanilla JS + localStorage
 
 const STORAGE_KEY = 'household-stock-v1';
+const PURCHASES_KEY = 'household-purchases-v1';
 
 // Distinct accent colors for category options in AgentRelay
 const CATEGORY_COLORS = [
@@ -14,31 +15,50 @@ const CATEGORY_COLORS = [
 
 // App state
 let items = loadItems();
+let purchases = loadPurchases();
 let activeTab = 'stock';
 let selectedCategory = 'all';
 
 // DOM elements
 const summaryText = document.getElementById('summary-text');
-const addBtn = document.getElementById('add-btn');
-const tabs = document.querySelectorAll('.tab');
+const menuToggleBtn = document.getElementById('menu-toggle-btn');
+const menuCloseBtn = document.getElementById('menu-close-btn');
+const menuBackdrop = document.getElementById('menu-backdrop');
+const navDrawer = document.getElementById('nav-drawer');
+const branchedMenuHost = document.getElementById('branched-menu-host');
+const currentViewLabel = document.getElementById('current-view-label');
 const shoppingBadge = document.getElementById('shopping-badge');
 const stockView = document.getElementById('stock-view');
 const shoppingView = document.getElementById('shopping-view');
+const spendView = document.getElementById('spend-view');
 const categoryRelayEl = document.getElementById('category-relay');
 const stockMeterEl = document.getElementById('stock-meter');
+const spendMeterEl = document.getElementById('spend-meter');
+const sideSpendCard = document.getElementById('side-spend-card');
+const sideSpendMonth = document.getElementById('side-spend-month');
+const sideSpendTotal = document.getElementById('side-spend-total');
+const sideSpendMeta = document.getElementById('side-spend-meta');
 const stockList = document.getElementById('stock-list');
 const stockEmpty = document.getElementById('stock-empty');
 const shoppingList = document.getElementById('shopping-list');
 const shoppingEmpty = document.getElementById('shopping-empty');
+const spendMonthLabel = document.getElementById('spend-month-label');
+const spendMonthTotal = document.getElementById('spend-month-total');
+const spendMonthCount = document.getElementById('spend-month-count');
+const spendList = document.getElementById('spend-list');
+const spendEmpty = document.getElementById('spend-empty');
+const earlierMonthsSection = document.getElementById('earlier-months-section');
+const earlierMonthsList = document.getElementById('earlier-months-list');
 const shareBtn = document.getElementById('share-btn');
-const exportBtn = document.getElementById('export-btn');
-const importBtn = document.getElementById('import-btn');
 const importInput = document.getElementById('import-input');
 const statusToast = document.getElementById('status-toast');
 
 let toastTimer = null;
+let branchedMenu = null;
 let categoryRelay = null;
 let stockMeter = null;
+let spendMeter = null;
+let menuOpen = false;
 
 // Add / Edit dialog elements
 const itemDialog = document.getElementById('item-dialog');
@@ -59,6 +79,7 @@ const buyForm = document.getElementById('buy-form');
 const buyLabel = document.getElementById('buy-label');
 const buyItemIdInput = document.getElementById('buy-item-id');
 const buyQuantityInput = document.getElementById('buy-quantity');
+const buyPriceInput = document.getElementById('buy-price');
 const buyCancelBtn = document.getElementById('buy-cancel-btn');
 
 // --- Storage helpers ---
@@ -74,6 +95,19 @@ function loadItems() {
 
 function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+function loadPurchases() {
+  try {
+    const raw = localStorage.getItem(PURCHASES_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePurchases() {
+  localStorage.setItem(PURCHASES_KEY, JSON.stringify(purchases));
 }
 
 // --- Data helpers ---
@@ -121,6 +155,25 @@ function renderExpiryTag(item) {
 // Avoid floating-point artifacts like 0.30000000000000004
 function cleanNumber(value) {
   return Math.round(value * 100) / 100;
+}
+
+// Local calendar date in YYYY-MM-DD format
+function getTodayDateString() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatMonthLabel(monthKey) {
+  const [year, month] = monthKey.split('-').map(Number);
+  const date = new Date(year, month - 1, 1);
+  return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+}
+
+function formatRupees(amount) {
+  return `₹${cleanNumber(amount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
 function makeId() {
@@ -175,19 +228,95 @@ function escapeHtml(text) {
 function render() {
   const lowItems = items.filter(isLowStock);
 
-  // Update header summary and Shopping tab badge
+  // Update drawer summary, top button label, and low-stock badge
   summaryText.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'} · ${lowItems.length} low`;
+  const viewNames = { stock: 'Stock', shopping: 'Shopping', spend: 'Spend' };
+  currentViewLabel.textContent = viewNames[activeTab] || 'Stock';
   shoppingBadge.textContent = String(lowItems.length);
   shoppingBadge.hidden = lowItems.length === 0;
 
   // Toggle visible tab view
   stockView.hidden = activeTab !== 'stock';
   shoppingView.hidden = activeTab !== 'shopping';
+  spendView.hidden = activeTab !== 'spend';
 
+  renderBranchedMenu(lowItems.length);
   renderCategoryFilter();
   renderStockMeter();
   renderStockList();
   renderShoppingList(lowItems);
+  renderSpendView();
+  renderSpendMeter();
+}
+
+function buildMenuItems(lowCount) {
+  return [
+    {
+      label: 'Views',
+      children: [
+        { value: 'stock', label: 'Stock', icon: 'box' },
+        { value: 'shopping', label: lowCount > 0 ? `Shopping (${lowCount})` : 'Shopping', icon: 'cart' },
+        { value: 'spend', label: 'Spend', icon: 'wallet' }
+      ]
+    },
+    {
+      label: 'Actions',
+      children: [
+        { value: 'add', label: 'Add item', icon: 'plus', ephemeral: true },
+        { value: 'export', label: 'Export JSON', icon: 'download', ephemeral: true },
+        { value: 'import', label: 'Import JSON', icon: 'upload', ephemeral: true }
+      ]
+    }
+  ];
+}
+
+function renderBranchedMenu(lowCount) {
+  const menuItems = buildMenuItems(lowCount);
+
+  if (!branchedMenu && typeof window.createBranchedMenu === 'function') {
+    branchedMenu = window.createBranchedMenu(branchedMenuHost, {
+      items: menuItems,
+      defaultOpen: [0, 1],
+      defaultActive: activeTab,
+      color: '#ffffff',
+      accentColor: '#ffe8cc',
+      lineColor: '#4a3b47',
+      width: 246,
+      rowHeight: 38,
+      indent: 38,
+      trunk: 14,
+      radius: 10,
+      onSelect(value) {
+        if (value === 'stock' || value === 'shopping' || value === 'spend') {
+          switchTab(value);
+          setMenuOpen(false);
+        } else if (value === 'add') {
+          setMenuOpen(false);
+          openAddDialog();
+        } else if (value === 'export') {
+          setMenuOpen(false);
+          exportBackup();
+        } else if (value === 'import') {
+          setMenuOpen(false);
+          importInput.click();
+        }
+      }
+    });
+  } else if (branchedMenu) {
+    branchedMenu.updateLabels(menuItems);
+    branchedMenu.setActive(activeTab);
+  }
+}
+
+function setMenuOpen(open) {
+  menuOpen = Boolean(open);
+  navDrawer.classList.toggle('is-open', menuOpen);
+  navDrawer.setAttribute('aria-hidden', String(!menuOpen));
+  menuBackdrop.hidden = !menuOpen;
+  menuToggleBtn.setAttribute('aria-expanded', String(menuOpen));
+  if (menuOpen && branchedMenu) {
+    branchedMenu.refreshMarker();
+  }
 }
 
 function renderCategoryFilter() {
@@ -273,6 +402,137 @@ function renderStockMeter() {
     stockMeter = window.createContextMeter(stockMeterEl, meterConfig);
   } else if (stockMeter) {
     stockMeter.update(meterConfig);
+  }
+}
+
+function renderPurchaseCardHtml(entry) {
+  const qtyText = entry.unit ? formatQty(entry.quantity, entry.unit) : String(entry.quantity);
+  const priceText = typeof entry.price === 'number' ? formatRupees(entry.price) : '—';
+  const categoryPart = entry.category ? ` · ${escapeHtml(entry.category)}` : '';
+
+  return `
+    <div class="purchase-row">
+      <div class="purchase-info">
+        <h3 class="item-name">${escapeHtml(entry.itemName)}</h3>
+        <p class="item-meta">${escapeHtml(qtyText)} · ${escapeHtml(entry.date)}${categoryPart}</p>
+      </div>
+      <div class="purchase-right">
+        <span class="purchase-price">${priceText}</span>
+        <button class="btn-text btn-danger" type="button" data-action="delete-purchase" data-id="${entry.id}">Delete</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderSpendView() {
+  const currentMonth = getTodayDateString().slice(0, 7);
+  const sorted = [...purchases].sort((a, b) => b.date.localeCompare(a.date));
+
+  const thisMonthEntries = sorted.filter((p) => p.date.slice(0, 7) === currentMonth);
+  const thisMonthTotal = thisMonthEntries.reduce(
+    (sum, p) => cleanNumber(sum + (typeof p.price === 'number' ? p.price : 0)),
+    0
+  );
+
+  // Update Spend tab hero and sidebar card
+  const monthLabel = formatMonthLabel(currentMonth);
+  const countText = `${thisMonthEntries.length} ${thisMonthEntries.length === 1 ? 'purchase' : 'purchases'}`;
+
+  spendMonthLabel.textContent = monthLabel;
+  spendMonthTotal.textContent = formatRupees(thisMonthTotal);
+  spendMonthCount.textContent = countText;
+
+  sideSpendMonth.textContent = monthLabel;
+  sideSpendTotal.textContent = formatRupees(thisMonthTotal);
+  sideSpendMeta.textContent = `${countText} · View Spend →`;
+
+  // Render this month's purchases
+  spendList.innerHTML = '';
+  spendEmpty.hidden = thisMonthEntries.length > 0;
+  for (const entry of thisMonthEntries) {
+    const li = document.createElement('li');
+    li.className = 'card';
+    li.innerHTML = renderPurchaseCardHtml(entry);
+    spendList.appendChild(li);
+  }
+
+  // Group earlier months (YYYY-MM < currentMonth)
+  const earlierByMonth = new Map();
+  for (const entry of sorted) {
+    const key = entry.date.slice(0, 7);
+    if (key >= currentMonth) continue;
+    if (!earlierByMonth.has(key)) earlierByMonth.set(key, []);
+    earlierByMonth.get(key).push(entry);
+  }
+
+  const earlierKeys = [...earlierByMonth.keys()].sort((a, b) => b.localeCompare(a));
+  earlierMonthsList.innerHTML = '';
+  earlierMonthsSection.hidden = earlierKeys.length === 0;
+
+  for (const key of earlierKeys) {
+    const group = earlierByMonth.get(key);
+    const monthSum = group.reduce(
+      (sum, p) => cleanNumber(sum + (typeof p.price === 'number' ? p.price : 0)),
+      0
+    );
+    const li = document.createElement('li');
+    li.className = 'card';
+    li.innerHTML = `
+      <details class="month-details">
+        <summary class="month-summary">
+          <div>
+            <h3 class="item-name">${escapeHtml(formatMonthLabel(key))}</h3>
+            <p class="item-meta">${group.length} ${group.length === 1 ? 'purchase' : 'purchases'}</p>
+          </div>
+          <span class="purchase-price">${formatRupees(monthSum)}</span>
+        </summary>
+        <ul class="month-entries">
+          ${group.map((entry) => `<li>${renderPurchaseCardHtml(entry)}</li>`).join('')}
+        </ul>
+      </details>
+    `;
+    earlierMonthsList.appendChild(li);
+  }
+}
+
+function renderSpendMeter() {
+  // Break down the grand total spend across categories in ₹ numbers (not percentages)
+  const totalsByCategory = new Map();
+  for (const entry of purchases) {
+    if (typeof entry.price !== 'number' || entry.price <= 0) continue;
+    const cat = entry.category || 'Other';
+    totalsByCategory.set(cat, cleanNumber((totalsByCategory.get(cat) || 0) + entry.price));
+  }
+
+  const categories = [...totalsByCategory.keys()].sort((a, b) =>
+    totalsByCategory.get(b) - totalsByCategory.get(a)
+  );
+
+  const meterItems = categories.map((category, index) => ({
+    label: category,
+    value: totalsByCategory.get(category),
+    color: CATEGORY_COLORS[index % CATEGORY_COLORS.length]
+  }));
+
+  const meterConfig = {
+    title: 'Grand total spend',
+    items: meterItems,
+    segments: 48,
+    defaultOpen: false,
+    radius: 20,
+    duration: 360,
+    displayMode: 'number',
+    valuePrefix: '₹',
+    unitLabel: 'grand total',
+    compactSuffix: 'spent',
+    footerLabel: 'Grand total',
+    emptyLabel: 'No spend recorded yet'
+  };
+
+  if (!spendMeter && typeof window.createContextMeter === 'function') {
+    spendMeter = window.createContextMeter(spendMeterEl, meterConfig);
+  } else if (spendMeter) {
+    spendMeter.update(meterConfig);
   }
 }
 
@@ -396,6 +656,18 @@ function deleteItem(id) {
   render();
 }
 
+function deletePurchase(id) {
+  const entry = purchases.find((p) => p.id === id);
+  if (!entry) return;
+
+  if (!confirm(`Delete purchase "${entry.itemName}" from ${entry.date}?`)) return;
+
+  purchases = purchases.filter((p) => p.id !== id);
+  savePurchases();
+  render();
+  showToast('Purchase deleted');
+}
+
 function openBuyDialog(id) {
   const item = items.find((entry) => entry.id === id);
   if (!item) return;
@@ -406,6 +678,7 @@ function openBuyDialog(id) {
   buyItemIdInput.value = item.id;
   buyLabel.textContent = `How many ${item.unit} of "${item.name}" did you buy?`;
   buyQuantityInput.value = String(suggested);
+  buyPriceInput.value = '';
   buyDialog.showModal();
   buyQuantityInput.focus();
   buyQuantityInput.select();
@@ -415,9 +688,10 @@ function openBuyDialog(id) {
 
 function exportBackup() {
   const payload = {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
-    items
+    items,
+    purchases
   };
 
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -478,6 +752,49 @@ function parseImportedItem(raw, usedIds) {
   };
 }
 
+// Validate and clean a single imported purchase entry; returns null if invalid
+function parseImportedPurchase(raw, usedIds) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+  const itemName = typeof raw.itemName === 'string' ? raw.itemName.trim() : '';
+  const quantity = raw.quantity;
+  const date = typeof raw.date === 'string' ? raw.date.trim() : '';
+
+  if (!itemName || !parseLocalDate(date)) return null;
+  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0) return null;
+
+  let price = null;
+  if (raw.price !== undefined && raw.price !== null && raw.price !== '') {
+    if (typeof raw.price !== 'number' || !Number.isFinite(raw.price) || raw.price < 0) {
+      return null;
+    }
+    price = cleanNumber(raw.price);
+  }
+
+  const unit = typeof raw.unit === 'string' ? raw.unit.trim().slice(0, 20) : '';
+  const category = typeof raw.category === 'string' && raw.category.trim()
+    ? raw.category.trim().slice(0, 40)
+    : 'Other';
+
+  let id = typeof raw.id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(raw.id.trim())
+    ? raw.id.trim()
+    : makeId();
+  while (usedIds.has(id)) {
+    id = makeId();
+  }
+  usedIds.add(id);
+
+  return {
+    id,
+    itemName: itemName.slice(0, 60),
+    category,
+    quantity: cleanNumber(quantity),
+    unit,
+    price,
+    date
+  };
+}
+
 async function handleImportFile(event) {
   const file = event.target.files[0];
   importInput.value = '';
@@ -509,16 +826,50 @@ async function handleImportFile(event) {
     importedItems.push(clean);
   }
 
-  const message = items.length > 0
-    ? `Overwrite your current ${items.length} item(s) with ${importedItems.length} item(s) from this backup?`
-    : `Import ${importedItems.length} item(s) from this backup?`;
+  // Purchase history is optional so older backups without it still import cleanly
+  const hasPurchases = !Array.isArray(parsed) && parsed && parsed.purchases !== undefined;
+  let importedPurchases = null;
+
+  if (hasPurchases) {
+    if (!Array.isArray(parsed.purchases)) {
+      alert('Invalid backup file: purchases must be a list.');
+      return;
+    }
+    const usedPurchaseIds = new Set();
+    importedPurchases = [];
+    for (const raw of parsed.purchases) {
+      const clean = parseImportedPurchase(raw, usedPurchaseIds);
+      if (!clean) {
+        alert('Invalid backup file: one or more purchase entries are invalid.');
+        return;
+      }
+      importedPurchases.push(clean);
+    }
+  }
+
+  let message;
+  if (hasPurchases) {
+    message = `Overwrite your current data with ${importedItems.length} item(s) and ${importedPurchases.length} purchase(s) from this backup?`;
+  } else if (items.length > 0) {
+    message = `Overwrite your current ${items.length} item(s) with ${importedItems.length} item(s) from this backup? (Existing purchase history will be kept.)`;
+  } else {
+    message = `Import ${importedItems.length} item(s) from this backup?`;
+  }
 
   if (!confirm(message)) return;
 
   items = importedItems;
   saveItems();
+  if (hasPurchases) {
+    purchases = importedPurchases;
+    savePurchases();
+  }
   render();
-  showToast(`Imported ${items.length} item(s)`);
+  showToast(
+    hasPurchases
+      ? `Imported ${items.length} item(s) & ${purchases.length} purchase(s)`
+      : `Imported ${items.length} item(s)`
+  );
 }
 
 // --- Share Shopping List ---
@@ -577,20 +928,31 @@ async function shareShoppingList() {
 
 // --- Event Listeners ---
 
-// Switch between Stock and Shopping tabs
-tabs.forEach((tab) => {
-  tab.addEventListener('click', () => {
-    activeTab = tab.dataset.tab;
-    tabs.forEach((btn) => {
-      const isSelected = btn.dataset.tab === activeTab;
-      btn.classList.toggle('active', isSelected);
-      btn.setAttribute('aria-selected', String(isSelected));
-    });
-    render();
-  });
+function switchTab(nextTab) {
+  activeTab = nextTab;
+  if (branchedMenu) branchedMenu.setActive(activeTab);
+  render();
+}
+
+// Left-side BranchedMenu drawer toggle
+menuToggleBtn.addEventListener('click', () => setMenuOpen(!menuOpen));
+menuCloseBtn.addEventListener('click', () => setMenuOpen(false));
+menuBackdrop.addEventListener('click', () => setMenuOpen(false));
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && menuOpen) {
+    setMenuOpen(false);
+    menuToggleBtn.focus();
+  }
 });
 
-addBtn.addEventListener('click', openAddDialog);
+sideSpendCard.addEventListener('click', () => switchTab('spend'));
+
+// Handle Delete clicks inside the Spend view (this month and earlier months)
+spendView.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-action="delete-purchase"]');
+  if (!button) return;
+  deletePurchase(button.dataset.id);
+});
 
 // Handle +/-, Edit, and Delete clicks inside the Stock list
 stockList.addEventListener('click', (event) => {
@@ -641,17 +1003,36 @@ shoppingList.addEventListener('change', (event) => {
   openBuyDialog(checkbox.dataset.id);
 });
 
-// Add bought quantity to stock
+// Add bought quantity to stock and record purchase history
 buyForm.addEventListener('submit', (event) => {
   event.preventDefault();
 
   const id = buyItemIdInput.value;
   const bought = cleanNumber(parseFloat(buyQuantityInput.value));
+  const rawPrice = buyPriceInput.value.trim();
+  const parsedPrice = rawPrice === '' ? null : parseFloat(rawPrice);
+  const price =
+    parsedPrice !== null && Number.isFinite(parsedPrice) && parsedPrice >= 0
+      ? cleanNumber(parsedPrice)
+      : null;
+
   const item = items.find((entry) => entry.id === id);
 
   if (item && bought > 0) {
     item.quantity = cleanNumber(item.quantity + bought);
     saveItems();
+
+    // Save purchase snapshot so history remains even if the item is deleted later
+    purchases.push({
+      id: makeId(),
+      itemName: item.name,
+      category: item.category,
+      quantity: bought,
+      unit: item.unit,
+      price,
+      date: getTodayDateString()
+    });
+    savePurchases();
   }
 
   buyDialog.close();
@@ -664,8 +1045,6 @@ buyCancelBtn.addEventListener('click', () => buyDialog.close());
 buyDialog.addEventListener('close', render);
 
 shareBtn.addEventListener('click', shareShoppingList);
-exportBtn.addEventListener('click', exportBackup);
-importBtn.addEventListener('click', () => importInput.click());
 importInput.addEventListener('change', handleImportFile);
 
 // --- Register Service Worker for offline PWA support ---

@@ -19,8 +19,8 @@
     return Math.round(n * 100) / 100;
   }
 
-  function formatNumber(n) {
-    return cleanValue(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  function formatNumber(n, locale = 'en-US') {
+    return cleanValue(n).toLocaleString(locale, { maximumFractionDigits: 2 });
   }
 
   function createChevronSvg() {
@@ -54,7 +54,12 @@
       width: 300,
       radius: 22,
       duration: 360,
+      displayMode: 'percent',
+      valuePrefix: '',
       unitLabel: 'total stock',
+      compactSuffix: 'in stock',
+      footerLabel: 'Total stock',
+      emptyLabel: 'No stock yet',
       onSelect: null,
       onOpenChange: null,
       ...initialConfig
@@ -179,6 +184,11 @@
       return Math.round((value / total) * 100);
     }
 
+    function formatValue(value) {
+      const locale = config.valuePrefix === '₹' ? 'en-IN' : 'en-US';
+      return `${config.valuePrefix}${formatNumber(value, locale)}`;
+    }
+
     function rebuildRows() {
       list.innerHTML = '';
       rowEls = [];
@@ -187,7 +197,11 @@
       if (!prepared.length || total <= 0) {
         const empty = document.createElement('div');
         empty.className = 'context-meter__remaining';
-        empty.innerHTML = '<span>No stock yet</span><span>0</span>';
+        const emptyLabel = document.createElement('span');
+        emptyLabel.textContent = config.emptyLabel;
+        const emptyVal = document.createElement('span');
+        emptyVal.textContent = formatValue(0);
+        empty.append(emptyLabel, emptyVal);
         list.appendChild(empty);
         return;
       }
@@ -217,7 +231,7 @@
 
         const count = document.createElement('span');
         count.className = 'context-meter__count';
-        count.textContent = `${pct}%`;
+        count.textContent = config.displayMode === 'number' ? formatValue(item.value) : `${pct}%`;
 
         row.append(swatch, label, bar, count);
 
@@ -257,7 +271,11 @@
 
       const footer = document.createElement('div');
       footer.className = 'context-meter__remaining';
-      footer.innerHTML = `<span>Total stock</span><span>${formatNumber(total)}</span>`;
+      const footerLeft = document.createElement('span');
+      footerLeft.textContent = config.footerLabel;
+      const footerRight = document.createElement('span');
+      footerRight.textContent = formatValue(total);
+      footer.append(footerLeft, footerRight);
       footer.addEventListener('pointerenter', () => {
         if (hoverIndex !== -1) {
           hoverIndex = -1;
@@ -270,6 +288,7 @@
     function syncVisuals() {
       const current = hoverIndex >= 0 ? hoverIndex : focusIndex >= 0 ? focusIndex : pinnedIndex;
       const chosen = prepared[current];
+      const isNumberMode = config.displayMode === 'number';
 
       root.style.setProperty('--cm-radius', `${config.radius}px`);
       root.style.setProperty('--cm-duration', `${Math.max(0, config.duration)}ms`);
@@ -278,7 +297,7 @@
       toggleBtn.setAttribute('aria-expanded', String(isOpen));
       toggleBtn.setAttribute(
         'aria-label',
-        `${config.title}, ${formatNumber(total)} total stock across ${prepared.length} categories`
+        `${config.title}, ${formatValue(total)} across ${prepared.length} categories`
       );
       clip.setAttribute('aria-hidden', String(!isOpen));
       clip.inert = !isOpen;
@@ -295,18 +314,20 @@
         line.style.opacity = chosen && !lit ? '0.24' : '1';
       }
 
-      // Center percentage and header reading
+      // Center dial label and header reading
       if (chosen) {
-        percentEl.textContent = `${pctFor(chosen.value)}%`;
+        percentEl.textContent = isNumberMode ? formatValue(chosen.value) : `${pctFor(chosen.value)}%`;
         nameEl.textContent = chosen.label;
-        subEl.textContent = `${formatNumber(chosen.value)} in stock · ${pctFor(chosen.value)}%`;
+        subEl.textContent = isNumberMode
+          ? `${formatValue(chosen.value)} of ${formatValue(total)}`
+          : `${formatValue(chosen.value)} in stock · ${pctFor(chosen.value)}%`;
       } else {
-        percentEl.textContent = total > 0 ? formatNumber(total) : '0';
+        percentEl.textContent = formatValue(total);
         nameEl.textContent = config.title;
-        subEl.textContent = `${formatNumber(total)} ${config.unitLabel} · ${prepared.length} ${prepared.length === 1 ? 'category' : 'categories'}`;
+        subEl.textContent = `${formatValue(total)} ${config.unitLabel} · ${prepared.length} ${prepared.length === 1 ? 'category' : 'categories'}`;
       }
 
-      compactEl.textContent = `${formatNumber(total)} in stock`;
+      compactEl.textContent = `${formatValue(total)} ${config.compactSuffix}`;
 
       // Update rows and bar widths
       rowEls.forEach((row, i) => {

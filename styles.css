@@ -228,14 +228,20 @@ main {
   background: rgba(255, 255, 255, 0.14);
 }
 
-/* Category AgentRelay filter */
+/* Horizontal Category AgentRelay filter */
 .toolbar {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .category-relay {
   display: flex;
-  justify-content: center;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+
+.category-relay::-webkit-scrollbar {
+  display: none;
 }
 
 .agent-relay {
@@ -245,22 +251,24 @@ main {
   --ar-shadow: 0 0 0 1px var(--glass-border), 0 6px 20px rgba(0, 0, 0, 0.22);
   color: var(--ar-fg);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  width: min(100%, 400px);
-  max-width: 100%;
+  flex-shrink: 0;
+  width: 100%;
+  margin: 0 auto;
   font-size: 14px;
   letter-spacing: -0.02em;
-  padding-bottom: 14px;
 }
 
 .agent-relay__source {
-  position: relative;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   flex-shrink: 0;
-  width: 58px;
-  height: 58px;
-  border-radius: 20px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 16px;
   box-shadow: var(--ar-shadow);
   background: var(--ar-card);
   backdrop-filter: var(--glass-blur);
@@ -269,44 +277,36 @@ main {
 }
 
 .agent-relay__label {
-  position: absolute;
-  top: calc(100% + 8px);
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
-  max-width: 84px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--ar-mute);
-  text-shadow: 0 1px 6px rgba(18, 15, 23, 0.5);
 }
 
 .agent-relay__wires {
   display: block;
-  flex: 1 1 0;
-  min-width: 0;
+  width: 100%;
 }
 
 .agent-relay__list {
   display: grid;
-  flex: 0 0 58%;
-  min-width: 0;
+  width: 100%;
 }
 
 .agent-relay__option {
   display: flex;
   align-items: center;
   min-width: 0;
-  gap: 10px;
-  padding: 5px 14px 5px 6px;
+  height: 52px;
+  gap: 9px;
+  padding: 5px 12px 5px 6px;
   color: inherit;
   background: var(--ar-card);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 0;
   box-shadow: var(--ar-shadow);
-  border-radius: 16px;
+  border-radius: 15px;
   font: inherit;
   letter-spacing: inherit;
   text-align: start;
@@ -755,14 +755,6 @@ main {
   .tabs {
     max-width: 420px;
     margin-bottom: 20px;
-  }
-
-  .category-relay {
-    justify-content: flex-start;
-  }
-
-  .agent-relay {
-    width: 420px;
   }
 
   /* Equal-width cards in a responsive grid (2 columns on tablet, 3 on wide desktop) */

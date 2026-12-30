@@ -1,4 +1,4 @@
-// AgentRelay animated selector (adapted from React Bits <AgentRelay /> to vanilla JS)
+// AgentRelay animated horizontal selector (adapted from React Bits <AgentRelay /> to vanilla JS)
 
 (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -17,8 +17,8 @@
     const svg = createSvgEl('svg', {
       viewBox: '0 0 24 24',
       fill: 'currentColor',
-      width: 22,
-      height: 22,
+      width: 20,
+      height: 20,
       'aria-hidden': 'true'
     });
 
@@ -55,8 +55,8 @@
   function createHubSvg() {
     const svg = createSvgEl('svg', {
       viewBox: '0 0 28 28',
-      width: 28,
-      height: 28,
+      width: 26,
+      height: 26,
       fill: 'none',
       stroke: 'currentColor',
       'stroke-width': '2',
@@ -75,7 +75,7 @@
     return svg;
   }
 
-  // Mount an interactive AgentRelay widget inside a container element
+  // Mount an interactive horizontal AgentRelay widget inside a container element
   window.createAgentRelay = function createAgentRelay(container, initialConfig = {}) {
     if (!container) return null;
 
@@ -83,9 +83,8 @@
       agents: [],
       value: undefined,
       onChange: null,
-      label: 'Categories',
+      label: 'Filter',
       ariaLabel: 'Filter by category',
-      width: null,
       spacing: 10,
       duration: 720,
       showTasks: true,
@@ -164,14 +163,19 @@
       const shouldAnimate = lastSelectedId !== null && selected && selected.id !== lastSelectedId;
       lastSelectedId = selected ? selected.id : null;
 
+      // Horizontal layout geometry: hub on top, wires fan down to a row of category options
       const gap = Math.max(0, config.spacing);
-      const height = config.showTasks ? 52 : 44;
-      const step = height + gap;
-      const total = agents.length * step - gap;
+      const colWidth = 144;
+      const wireHeight = 56;
+      const step = colWidth + gap;
+      const totalWidth = agents.length * step - gap;
+      const minRowWidth = agents.length * 130 + (agents.length - 1) * gap;
+      const maxRowWidth = Math.max(220, agents.length * 184 + (agents.length - 1) * gap);
 
       const wirePath = (i) => {
-        const y = i * step + height / 2;
-        return `M0 ${total / 2} C68 ${total / 2} 52 ${y} 120 ${y}`;
+        const x = i * step + colWidth / 2;
+        const startX = totalWidth / 2;
+        return `M${startX} 0 C${startX} ${wireHeight * 0.58} ${x} ${wireHeight * 0.42} ${x} ${wireHeight}`;
       };
 
       const tintFor = (agent) =>
@@ -179,13 +183,14 @@
 
       const root = document.createElement('div');
       root.className = `agent-relay${config.className ? ` ${config.className}` : ''}`;
-      if (config.width) root.style.width = `${config.width}px`;
+      root.style.minWidth = `${minRowWidth}px`;
+      root.style.maxWidth = `${maxRowWidth}px`;
       root.style.setProperty('--ar-tint', tintFor(selected));
       root.setAttribute('role', 'radiogroup');
       root.setAttribute('aria-label', config.ariaLabel);
       root.setAttribute('aria-disabled', String(Boolean(config.disabled)));
 
-      // Source hub
+      // Top hub with label
       const source = document.createElement('div');
       source.className = 'agent-relay__source';
       const hubSvg = createHubSvg();
@@ -198,15 +203,15 @@
         source.appendChild(labelSpan);
       }
 
-      // Connecting SVG wires
+      // Fan-out SVG wires connecting hub to each category option
       const wiresSvg = createSvgEl('svg', {
         class: 'agent-relay__wires',
-        viewBox: `0 0 120 ${total}`,
+        viewBox: `0 0 ${totalWidth} ${wireHeight}`,
         preserveAspectRatio: 'none',
         'aria-hidden': 'true',
         fill: 'none'
       });
-      wiresSvg.style.height = `${total}px`;
+      wiresSvg.style.height = `${wireHeight}px`;
 
       agents.forEach((_, i) => {
         wiresSvg.appendChild(
@@ -257,10 +262,11 @@
         wiresSvg.appendChild(activeGroup);
       }
 
-      // Category option buttons
+      // Horizontal row of equal-width category buttons
       const list = document.createElement('div');
       list.className = 'agent-relay__list';
       list.style.gap = `${gap}px`;
+      list.style.gridTemplateColumns = `repeat(${agents.length}, minmax(0, 1fr))`;
 
       const buttons = [];
       let targetMark = null;
@@ -279,7 +285,6 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'agent-relay__option';
-        btn.style.height = `${height}px`;
         btn.style.setProperty('--ar-tint', tintFor(agent));
         btn.setAttribute('role', 'radio');
         btn.setAttribute('aria-checked', String(Boolean(active)));
@@ -311,7 +316,7 @@
 
         btn.addEventListener('click', () => choose(agent, false));
         btn.addEventListener('keydown', (event) => {
-          const keys = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'];
+          const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
           if (!keys.includes(event.key)) return;
           event.preventDefault();
           const delta = keys.indexOf(event.key) < 2 ? 1 : -1;

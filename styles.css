@@ -228,28 +228,181 @@ main {
   background: rgba(255, 255, 255, 0.14);
 }
 
-/* Filter toolbar */
+/* Category AgentRelay filter */
 .toolbar {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
-.select {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
-  background: var(--glass-bg);
-  color: var(--text);
-  color-scheme: dark;
-  font-size: 0.95rem;
+.category-relay {
+  display: flex;
+  justify-content: center;
+}
+
+.agent-relay {
+  --ar-card: var(--glass-bg);
+  --ar-fg: var(--text);
+  --ar-mute: var(--muted);
+  --ar-shadow: 0 0 0 1px var(--glass-border), 0 6px 20px rgba(0, 0, 0, 0.22);
+  color: var(--ar-fg);
+  display: flex;
+  align-items: center;
+  width: min(100%, 400px);
+  max-width: 100%;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  padding-bottom: 14px;
+}
+
+.agent-relay__source {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  box-shadow: var(--ar-shadow);
+  background: var(--ar-card);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  color: var(--ar-tint);
 }
 
-.select option {
-  background: #1a101a;
-  color: #ffffff;
+.agent-relay__label {
+  position: absolute;
+  top: calc(100% + 8px);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  max-width: 84px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ar-mute);
+  text-shadow: 0 1px 6px rgba(18, 15, 23, 0.5);
+}
+
+.agent-relay__wires {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.agent-relay__list {
+  display: grid;
+  flex: 0 0 58%;
+  min-width: 0;
+}
+
+.agent-relay__option {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  padding: 5px 14px 5px 6px;
+  color: inherit;
+  background: var(--ar-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 0;
+  box-shadow: var(--ar-shadow);
+  border-radius: 16px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.agent-relay__option:enabled:hover {
+  background: rgba(36, 20, 36, 0.65);
+  background: color-mix(in srgb, var(--ar-card), var(--ar-fg) 8%);
+}
+
+.agent-relay__option[aria-checked='true'] {
+  background: rgba(45, 26, 40, 0.72);
+  background: color-mix(in srgb, var(--ar-card), var(--ar-tint) 16%);
+}
+
+.agent-relay__option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.agent-relay__option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.agent-relay__mark {
+  display: grid;
+  place-items: center;
+  height: calc(100% - 2px);
+  aspect-ratio: 1;
+  border-radius: 11px;
+  color: var(--ar-tint);
+  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ar-tint) 18%, rgba(20, 10, 20, 0.75));
+  flex-shrink: 0;
+}
+
+.agent-relay__option[aria-checked='true'] .agent-relay__mark {
+  background: var(--ar-tint);
+  color: var(--accent-text);
+}
+
+.agent-relay__text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.agent-relay__task {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--ar-mute);
+  letter-spacing: -0.01em;
+  margin-top: 1px;
+}
+
+.agent-relay__indicator {
+  margin-inline-start: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ar-tint);
+  opacity: 0;
+  scale: 0.4;
+  flex-shrink: 0;
+}
+
+.agent-relay__option[aria-checked='true'] .agent-relay__indicator {
+  opacity: 1;
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-relay__source,
+  .agent-relay__mark,
+  .agent-relay__option,
+  .agent-relay__indicator {
+    transition:
+      background-color 0.24s,
+      color 0.24s,
+      scale 0.25s cubic-bezier(0.15, 0.8, 0.2, 1.3),
+      opacity 0.2s;
+  }
+
+  .agent-relay__option:enabled:active {
+    scale: 0.975;
+  }
 }
 
 .shopping-bar {
@@ -604,8 +757,12 @@ main {
     margin-bottom: 20px;
   }
 
-  .select {
-    max-width: 280px;
+  .category-relay {
+    justify-content: flex-start;
+  }
+
+  .agent-relay {
+    width: 420px;
   }
 
   /* Equal-width cards in a responsive grid (2 columns on tablet, 3 on wide desktop) */

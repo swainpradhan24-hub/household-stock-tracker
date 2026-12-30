@@ -11,6 +11,16 @@ const QUICK_PRESETS = {
   soap: { name: 'Soap', category: 'Toiletries', unit: 'pcs' }
 };
 
+// Distinct accent colors for category options in AgentRelay
+const CATEGORY_COLORS = [
+  '#46bfa6',
+  '#a689ff',
+  '#fc995c',
+  '#f472b6',
+  '#60a5fa',
+  '#facc15'
+];
+
 // App state
 let items = loadItems();
 let activeTab = 'stock';
@@ -24,7 +34,7 @@ const shoppingBadge = document.getElementById('shopping-badge');
 const stockView = document.getElementById('stock-view');
 const shoppingView = document.getElementById('shopping-view');
 const quickAddBar = document.getElementById('quick-add');
-const categoryFilter = document.getElementById('category-filter');
+const categoryRelayEl = document.getElementById('category-relay');
 const stockList = document.getElementById('stock-list');
 const stockEmpty = document.getElementById('stock-empty');
 const shoppingList = document.getElementById('shopping-list');
@@ -36,6 +46,7 @@ const importInput = document.getElementById('import-input');
 const statusToast = document.getElementById('status-toast');
 
 let toastTimer = null;
+let categoryRelay = null;
 
 // Add / Edit dialog elements
 const itemDialog = document.getElementById('item-dialog');
@@ -196,14 +207,46 @@ function renderCategoryFilter() {
     selectedCategory = 'all';
   }
 
-  categoryFilter.innerHTML = '<option value="all">All categories</option>';
-  for (const category of categories) {
-    const option = document.createElement('option');
-    option.value = category;
-    option.textContent = category;
-    categoryFilter.appendChild(option);
+  const totalLow = items.filter(isLowStock).length;
+  const agents = [
+    {
+      id: 'all',
+      name: 'All',
+      task: `${items.length} ${items.length === 1 ? 'item' : 'items'}${totalLow ? ` · ${totalLow} low` : ''}`,
+      color: '#ffe8cc'
+    },
+    ...categories.map((category, index) => {
+      const group = items.filter((item) => item.category === category);
+      const lowCount = group.filter(isLowStock).length;
+      return {
+        id: category,
+        name: category,
+        task: `${group.length} ${group.length === 1 ? 'item' : 'items'}${lowCount ? ` · ${lowCount} low` : ''}`,
+        color: CATEGORY_COLORS[index % CATEGORY_COLORS.length]
+      };
+    })
+  ];
+
+  const relayConfig = {
+    agents,
+    value: selectedCategory,
+    label: 'Filter',
+    ariaLabel: 'Filter items by category',
+    spacing: 10,
+    duration: 720,
+    showTasks: true,
+    colored: true,
+    onChange(categoryId) {
+      selectedCategory = categoryId;
+      renderStockList();
+    }
+  };
+
+  if (!categoryRelay && typeof window.createAgentRelay === 'function') {
+    categoryRelay = window.createAgentRelay(categoryRelayEl, relayConfig);
+  } else if (categoryRelay) {
+    categoryRelay.update(relayConfig);
   }
-  categoryFilter.value = selectedCategory;
 }
 
 function renderStockList() {
@@ -540,11 +583,6 @@ quickAddBar.addEventListener('click', (event) => {
   if (!button) return;
   const preset = QUICK_PRESETS[button.dataset.quick];
   if (preset) openAddDialog(preset);
-});
-
-categoryFilter.addEventListener('change', () => {
-  selectedCategory = categoryFilter.value;
-  renderStockList();
 });
 
 // Handle +/-, Edit, and Delete clicks inside the Stock list

@@ -1,5 +1,5 @@
 // Service worker for offline caching (uses relative paths for GitHub Pages)
-const CACHE_NAME = 'stock-tracker-v12';
+const CACHE_NAME = 'stock-tracker-v13';
 
 // Files to cache so the app works offline
 const ASSETS = [
@@ -7,6 +7,7 @@ const ASSETS = [
   './index.html',
   './styles.css',
   './grainient.js',
+  './specular-button.js',
   './branched-menu.js',
   './agent-relay.js',
   './context-meter.js',

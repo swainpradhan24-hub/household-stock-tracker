@@ -21,6 +21,7 @@ let selectedCategory = 'all';
 
 // DOM elements
 const summaryText = document.getElementById('summary-text');
+const addBtn = document.getElementById('add-btn');
 const menuToggleBtn = document.getElementById('menu-toggle-btn');
 const menuCloseBtn = document.getElementById('menu-close-btn');
 const menuBackdrop = document.getElementById('menu-backdrop');
@@ -945,6 +946,7 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+addBtn.addEventListener('click', openAddDialog);
 sideSpendCard.addEventListener('click', () => switchTab('spend'));
 
 // Handle Delete clicks inside the Spend view (this month and earlier months)
@@ -1065,6 +1067,27 @@ if (typeof window.initGrainient === 'function') {
     flow: 0.8,
     silk: 0.35,
     grainAmount: 0.08
+  });
+}
+
+// Initialize SpecularButton rim-light effect on the home screen + Add button
+if (typeof window.initSpecularButton === 'function') {
+  window.initSpecularButton(addBtn, {
+    radius: 18,
+    tint: '#ffffff',
+    tintOpacity: 0.04,
+    blur: 14,
+    textColor: '#f5f5f5',
+    lineColor: '#ffffff',
+    baseColor: '#525252',
+    intensity: 1,
+    idleIntensity: 0.35,
+    shineSize: 10,
+    shineFade: 34,
+    thickness: 1.2,
+    glow: 1,
+    followMouse: true,
+    proximity: 250
   });
 }
 

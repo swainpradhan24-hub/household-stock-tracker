@@ -33,7 +33,7 @@
   </aside>
 
   <div class="app">
-    <!-- Minimalist top bar: single toggle button -->
+    <!-- Minimalist top bar: left menu toggle + right SpecularButton Add -->
     <header class="top-bar">
       <button
         id="menu-toggle-btn"
@@ -48,6 +48,10 @@
         <span id="current-view-label">Stock</span>
         <span id="shopping-badge" class="badge" hidden>0</span>
       </button>
+
+      <button id="add-btn" class="specular-button specular-button--md" type="button">
+        <span class="specular-button__label">+ Add</span>
+      </button>
     </header>
 
     <div class="workspace">
@@ -60,7 +64,7 @@
 
           <ul id="stock-list" class="item-list"></ul>
           <p id="stock-empty" class="empty-state" hidden>
-            No items yet. Open the menu and tap <strong>Add item</strong> to track your first household item.
+            No items yet. Tap <strong>+ Add</strong> to track your first household item.
           </p>
         </section>
 
@@ -211,6 +215,7 @@
   </dialog>
 
   <script src="./grainient.js"></script>
+  <script src="./specular-button.js"></script>
   <script src="./branched-menu.js"></script>
   <script src="./agent-relay.js"></script>
   <script src="./context-meter.js"></script>

@@ -2,15 +2,6 @@
 
 const STORAGE_KEY = 'household-stock-v1';
 
-// Presets for one-tap Quick Add buttons
-const QUICK_PRESETS = {
-  rice: { name: 'Rice', category: 'Pantry', unit: 'kg' },
-  atta: { name: 'Atta', category: 'Pantry', unit: 'kg' },
-  oil: { name: 'Oil', category: 'Pantry', unit: 'L' },
-  milk: { name: 'Milk', category: 'Dairy', unit: 'L' },
-  soap: { name: 'Soap', category: 'Toiletries', unit: 'pcs' }
-};
-
 // Distinct accent colors for category options in AgentRelay
 const CATEGORY_COLORS = [
   '#46bfa6',
@@ -33,8 +24,8 @@ const tabs = document.querySelectorAll('.tab');
 const shoppingBadge = document.getElementById('shopping-badge');
 const stockView = document.getElementById('stock-view');
 const shoppingView = document.getElementById('shopping-view');
-const quickAddBar = document.getElementById('quick-add');
 const categoryRelayEl = document.getElementById('category-relay');
+const stockMeterEl = document.getElementById('stock-meter');
 const stockList = document.getElementById('stock-list');
 const stockEmpty = document.getElementById('stock-empty');
 const shoppingList = document.getElementById('shopping-list');
@@ -47,6 +38,7 @@ const statusToast = document.getElementById('status-toast');
 
 let toastTimer = null;
 let categoryRelay = null;
+let stockMeter = null;
 
 // Add / Edit dialog elements
 const itemDialog = document.getElementById('item-dialog');
@@ -193,6 +185,7 @@ function render() {
   shoppingView.hidden = activeTab !== 'shopping';
 
   renderCategoryFilter();
+  renderStockMeter();
   renderStockList();
   renderShoppingList(lowItems);
 }
@@ -246,6 +239,40 @@ function renderCategoryFilter() {
     categoryRelay = window.createAgentRelay(categoryRelayEl, relayConfig);
   } else if (categoryRelay) {
     categoryRelay.update(relayConfig);
+  }
+}
+
+function renderStockMeter() {
+  const categories = [...new Set(items.map((item) => item.category))].sort((a, b) =>
+    a.localeCompare(b)
+  );
+
+  const meterItems = categories.map((category, index) => {
+    const qtySum = items
+      .filter((item) => item.category === category)
+      .reduce((sum, item) => sum + item.quantity, 0);
+
+    return {
+      label: category,
+      value: cleanNumber(qtySum),
+      color: CATEGORY_COLORS[index % CATEGORY_COLORS.length]
+    };
+  });
+
+  const meterConfig = {
+    title: 'Stock available',
+    items: meterItems,
+    segments: 48,
+    defaultOpen: window.innerWidth >= 768,
+    radius: 20,
+    duration: 360,
+    unitLabel: 'total'
+  };
+
+  if (!stockMeter && typeof window.createContextMeter === 'function') {
+    stockMeter = window.createContextMeter(stockMeterEl, meterConfig);
+  } else if (stockMeter) {
+    stockMeter.update(meterConfig);
   }
 }
 
@@ -322,27 +349,15 @@ function renderShoppingList(lowItems) {
 
 // --- Actions ---
 
-function openAddDialog(preset) {
+function openAddDialog() {
   dialogTitle.textContent = 'Add Item';
   itemForm.reset();
   itemIdInput.value = '';
   itemQuantityInput.value = '1';
   itemMinInput.value = '1';
   itemExpiryInput.value = '';
-
-  if (preset) {
-    itemNameInput.value = preset.name;
-    itemCategoryInput.value = preset.category;
-    itemUnitInput.value = preset.unit;
-  }
-
   itemDialog.showModal();
-  if (preset) {
-    itemQuantityInput.focus();
-    itemQuantityInput.select();
-  } else {
-    itemNameInput.focus();
-  }
+  itemNameInput.focus();
 }
 
 function openEditDialog(id) {
@@ -575,15 +590,7 @@ tabs.forEach((tab) => {
   });
 });
 
-addBtn.addEventListener('click', () => openAddDialog());
-
-// One-tap Quick Add buttons open the Add form pre-filled
-quickAddBar.addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-quick]');
-  if (!button) return;
-  const preset = QUICK_PRESETS[button.dataset.quick];
-  if (preset) openAddDialog(preset);
-});
+addBtn.addEventListener('click', openAddDialog);
 
 // Handle +/-, Edit, and Delete clicks inside the Stock list
 stockList.addEventListener('click', (event) => {

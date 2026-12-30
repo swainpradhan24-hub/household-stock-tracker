@@ -25,55 +25,54 @@
         <h1>Stock Tracker</h1>
         <p id="summary-text" class="summary">0 items</p>
       </div>
-      <button id="add-btn" class="btn btn-primary" type="button">+ Add</button>
     </header>
 
-    <!-- Main navigation tabs -->
-    <nav class="tabs" aria-label="Views">
-      <button class="tab active" type="button" data-tab="stock" aria-selected="true">
-        Stock
-      </button>
-      <button class="tab" type="button" data-tab="shopping" aria-selected="false">
-        Shopping
-        <span id="shopping-badge" class="badge" hidden>0</span>
-      </button>
-    </nav>
+    <!-- Main navigation tabs and Add button -->
+    <div class="nav-row">
+      <nav class="tabs" aria-label="Views">
+        <button class="tab active" type="button" data-tab="stock" aria-selected="true">
+          Stock
+        </button>
+        <button class="tab" type="button" data-tab="shopping" aria-selected="false">
+          Shopping
+          <span id="shopping-badge" class="badge" hidden>0</span>
+        </button>
+      </nav>
+      <button id="add-btn" class="btn btn-primary add-btn" type="button">+ Add</button>
+    </div>
 
-    <main>
-      <!-- Stock View -->
-      <section id="stock-view" class="view">
-        <!-- One-tap presets for common household items -->
-        <div id="quick-add" class="quick-add" aria-label="Quick add common items">
-          <span class="quick-label">Quick add:</span>
-          <button class="chip-btn" type="button" data-quick="rice">+ Rice</button>
-          <button class="chip-btn" type="button" data-quick="atta">+ Atta</button>
-          <button class="chip-btn" type="button" data-quick="oil">+ Oil</button>
-          <button class="chip-btn" type="button" data-quick="milk">+ Milk</button>
-          <button class="chip-btn" type="button" data-quick="soap">+ Soap</button>
-        </div>
+    <div class="workspace">
+      <main>
+        <!-- Stock View -->
+        <section id="stock-view" class="view">
+          <div class="toolbar">
+            <div id="category-relay" class="category-relay"></div>
+          </div>
 
-        <div class="toolbar">
-          <div id="category-relay" class="category-relay"></div>
-        </div>
+          <ul id="stock-list" class="item-list"></ul>
+          <p id="stock-empty" class="empty-state" hidden>
+            No items yet. Tap <strong>+ Add</strong> to track your first household item.
+          </p>
+        </section>
 
-        <ul id="stock-list" class="item-list"></ul>
-        <p id="stock-empty" class="empty-state" hidden>
-          No items yet. Tap <strong>+ Add</strong> to track your first household item.
-        </p>
-      </section>
+        <!-- Shopping Checklist View -->
+        <section id="shopping-view" class="view" hidden>
+          <div class="shopping-bar">
+            <p class="view-hint">Tick an item when you buy it to add it back to stock.</p>
+            <button id="share-btn" class="btn btn-secondary btn-compact" type="button">Share List</button>
+          </div>
+          <ul id="shopping-list" class="item-list"></ul>
+          <p id="shopping-empty" class="empty-state" hidden>
+            All stocked up! No items are at or below their minimum level.
+          </p>
+        </section>
+      </main>
 
-      <!-- Shopping Checklist View -->
-      <section id="shopping-view" class="view" hidden>
-        <div class="shopping-bar">
-          <p class="view-hint">Tick an item when you buy it to add it back to stock.</p>
-          <button id="share-btn" class="btn btn-secondary btn-compact" type="button">Share List</button>
-        </div>
-        <ul id="shopping-list" class="item-list"></ul>
-        <p id="shopping-empty" class="empty-state" hidden>
-          All stocked up! No items are at or below their minimum level.
-        </p>
-      </section>
-    </main>
+      <!-- Side Stock Overview Meter -->
+      <aside class="side-panel" aria-label="Total stock breakdown">
+        <div id="stock-meter"></div>
+      </aside>
+    </div>
 
     <!-- Backup Controls -->
     <footer class="backup-bar">
@@ -169,6 +168,7 @@
 
   <script src="./grainient.js"></script>
   <script src="./agent-relay.js"></script>
+  <script src="./context-meter.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

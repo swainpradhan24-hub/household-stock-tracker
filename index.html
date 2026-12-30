@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#120f17">
   <meta name="description" content="Track household supplies and build a shopping checklist offline.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,6 +16,9 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- Animated WebGL Grainient background for mobile and desktop -->
+  <div id="grainient-bg" class="grainient-container" aria-hidden="true"></div>
+
   <div class="app">
     <header class="header">
       <div>
@@ -167,6 +170,7 @@
     </form>
   </dialog>
 
+  <script src="./grainient.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

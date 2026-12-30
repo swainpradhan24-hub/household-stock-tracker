@@ -606,5 +606,16 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// Initialize animated Grainient background
+if (typeof window.initGrainient === 'function') {
+  window.initGrainient(document.getElementById('grainient-bg'), {
+    colors: ['#120f17', '#2a0f0a', '#9a3412', '#f97316', '#fed7aa'],
+    angle: 55,
+    flow: 0.8,
+    silk: 0.35,
+    grainAmount: 0.08
+  });
+}
+
 // Initial render
 render();

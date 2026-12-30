@@ -20,13 +20,34 @@
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
+  background: #120f17;
   color: var(--text);
   line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Full-viewport Grainient background behind the app */
+.grainient-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.grainient-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .app {
+  position: relative;
+  z-index: 1;
   max-width: 600px;
   min-height: 100dvh;
   margin: 0 auto;
@@ -45,12 +66,15 @@ body {
 .header h1 {
   margin: 0;
   font-size: 1.4rem;
+  color: #ffffff;
+  text-shadow: 0 1px 8px rgba(18, 15, 23, 0.45);
 }
 
 .summary {
   margin: 2px 0 0;
   font-size: 0.875rem;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 6px rgba(18, 15, 23, 0.45);
 }
 
 /* Buttons */
@@ -74,9 +98,11 @@ body {
 }
 
 .btn-secondary {
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.92);
   color: var(--text);
-  border-color: var(--border);
+  border-color: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .btn-secondary:active {
@@ -120,7 +146,10 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 4px;
-  background: var(--border);
+  background: rgba(18, 15, 23, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-radius: var(--radius);
   margin-bottom: 16px;
 }
@@ -134,16 +163,16 @@ body {
   border: none;
   border-radius: 9px;
   background: transparent;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.88);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .tab.active {
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.95);
   color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 
 .badge {
@@ -172,19 +201,22 @@ body {
 .quick-label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 6px rgba(18, 15, 23, 0.45);
 }
 
 .chip-btn {
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 999px;
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.9);
   color: var(--text);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .chip-btn:active {
@@ -200,11 +232,13 @@ body {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 10px;
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.92);
   color: var(--text);
   font-size: 0.95rem;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .shopping-bar {
@@ -218,7 +252,8 @@ body {
 .view-hint {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 6px rgba(18, 15, 23, 0.45);
 }
 
 /* Item lists and cards */
@@ -232,10 +267,13 @@ body {
 }
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: var(--radius);
   padding: 14px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(18, 15, 23, 0.14);
 }
 
 .card.is-low {
@@ -371,9 +409,11 @@ body {
   text-align: center;
   color: var(--muted);
   padding: 36px 16px;
-  background: var(--surface);
-  border: 1px dashed var(--border);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px dashed rgba(255, 255, 255, 0.7);
   border-radius: var(--radius);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 /* Modal dialogs */
@@ -454,6 +494,10 @@ body {
   margin-top: 18px;
 }
 
+.dialog .btn-secondary {
+  border-color: var(--border);
+}
+
 /* Backup footer and status toast */
 .backup-bar {
   display: flex;
@@ -461,7 +505,7 @@ body {
   gap: 10px;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 .toast {

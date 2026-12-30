@@ -2,6 +2,15 @@
 
 const STORAGE_KEY = 'household-stock-v1';
 
+// Presets for one-tap Quick Add buttons
+const QUICK_PRESETS = {
+  rice: { name: 'Rice', category: 'Pantry', unit: 'kg' },
+  atta: { name: 'Atta', category: 'Pantry', unit: 'kg' },
+  oil: { name: 'Oil', category: 'Pantry', unit: 'L' },
+  milk: { name: 'Milk', category: 'Dairy', unit: 'L' },
+  soap: { name: 'Soap', category: 'Toiletries', unit: 'pcs' }
+};
+
 // App state
 let items = loadItems();
 let activeTab = 'stock';
@@ -14,6 +23,7 @@ const tabs = document.querySelectorAll('.tab');
 const shoppingBadge = document.getElementById('shopping-badge');
 const stockView = document.getElementById('stock-view');
 const shoppingView = document.getElementById('shopping-view');
+const quickAddBar = document.getElementById('quick-add');
 const categoryFilter = document.getElementById('category-filter');
 const stockList = document.getElementById('stock-list');
 const stockEmpty = document.getElementById('stock-empty');
@@ -37,6 +47,7 @@ const itemCategoryInput = document.getElementById('item-category');
 const itemQuantityInput = document.getElementById('item-quantity');
 const itemUnitInput = document.getElementById('item-unit');
 const itemMinInput = document.getElementById('item-min');
+const itemExpiryInput = document.getElementById('item-expiry');
 const itemCancelBtn = document.getElementById('item-cancel-btn');
 
 // Restock (quantity bought) dialog elements
@@ -66,6 +77,42 @@ function saveItems() {
 
 function isLowStock(item) {
   return item.quantity <= item.minLevel;
+}
+
+// Parse a YYYY-MM-DD string as a local calendar date (avoids timezone shifts)
+function parseLocalDate(dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
+// Return 'expired' after the date, 'soon' within 7 days, 'ok' if later, or null if unset
+function getExpiryStatus(expiryDate) {
+  const target = parseLocalDate(expiryDate);
+  if (!target) return null;
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) return 'expired';
+  if (diffDays <= 7) return 'soon';
+  return 'ok';
+}
+
+function renderExpiryTag(item) {
+  const status = getExpiryStatus(item.expiryDate);
+  if (status === 'expired') return '<span class="expiry-tag is-expired">Expired</span>';
+  if (status === 'soon') return '<span class="expiry-tag is-soon">Expiring soon</span>';
+  return '';
 }
 
 // Avoid floating-point artifacts like 0.30000000000000004
@@ -142,6 +189,7 @@ function renderStockList() {
 
   for (const item of filtered) {
     const low = isLowStock(item);
+    const expiryMeta = item.expiryDate ? ` · Exp: ${escapeHtml(item.expiryDate)}` : '';
     const li = document.createElement('li');
     li.className = `card${low ? ' is-low' : ''}`;
     li.innerHTML = `
@@ -150,8 +198,9 @@ function renderStockList() {
           <div class="item-title-row">
             <h3 class="item-name">${escapeHtml(item.name)}</h3>
             ${low ? '<span class="low-tag">Low</span>' : ''}
+            ${renderExpiryTag(item)}
           </div>
-          <p class="item-meta">${escapeHtml(item.category)} · Min: ${item.minLevel} ${escapeHtml(item.unit)}</p>
+          <p class="item-meta">${escapeHtml(item.category)} · Min: ${item.minLevel} ${escapeHtml(item.unit)}${expiryMeta}</p>
         </div>
       </div>
 
@@ -189,6 +238,7 @@ function renderShoppingList(lowItems) {
           <div class="item-title-row">
             <span class="item-name">${escapeHtml(item.name)}</span>
             <span class="low-tag">Low</span>
+            ${renderExpiryTag(item)}
           </div>
           <p class="item-meta">
             ${escapeHtml(item.category)} · Have ${item.quantity} / min ${item.minLevel} ${escapeHtml(item.unit)}
@@ -202,14 +252,27 @@ function renderShoppingList(lowItems) {
 
 // --- Actions ---
 
-function openAddDialog() {
+function openAddDialog(preset) {
   dialogTitle.textContent = 'Add Item';
   itemForm.reset();
   itemIdInput.value = '';
   itemQuantityInput.value = '1';
   itemMinInput.value = '1';
+  itemExpiryInput.value = '';
+
+  if (preset) {
+    itemNameInput.value = preset.name;
+    itemCategoryInput.value = preset.category;
+    itemUnitInput.value = preset.unit;
+  }
+
   itemDialog.showModal();
-  itemNameInput.focus();
+  if (preset) {
+    itemQuantityInput.focus();
+    itemQuantityInput.select();
+  } else {
+    itemNameInput.focus();
+  }
 }
 
 function openEditDialog(id) {
@@ -223,6 +286,7 @@ function openEditDialog(id) {
   itemQuantityInput.value = String(item.quantity);
   itemUnitInput.value = item.unit;
   itemMinInput.value = String(item.minLevel);
+  itemExpiryInput.value = item.expiryDate || '';
   itemDialog.showModal();
   itemNameInput.focus();
 }
@@ -301,6 +365,15 @@ function parseImportedItem(raw, usedIds) {
   if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity < 0) return null;
   if (typeof minLevel !== 'number' || !Number.isFinite(minLevel) || minLevel < 0) return null;
 
+  // Expiry date is optional so older backups import cleanly
+  let expiryDate = '';
+  if (raw.expiryDate !== undefined && raw.expiryDate !== null && raw.expiryDate !== '') {
+    if (typeof raw.expiryDate !== 'string' || !parseLocalDate(raw.expiryDate.trim())) {
+      return null;
+    }
+    expiryDate = raw.expiryDate.trim();
+  }
+
   let id = typeof raw.id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(raw.id.trim())
     ? raw.id.trim()
     : makeId();
@@ -315,7 +388,8 @@ function parseImportedItem(raw, usedIds) {
     category: category.slice(0, 40),
     quantity: cleanNumber(quantity),
     unit: unit.slice(0, 20),
-    minLevel: cleanNumber(minLevel)
+    minLevel: cleanNumber(minLevel),
+    expiryDate
   };
 }
 
@@ -431,7 +505,15 @@ tabs.forEach((tab) => {
   });
 });
 
-addBtn.addEventListener('click', openAddDialog);
+addBtn.addEventListener('click', () => openAddDialog());
+
+// One-tap Quick Add buttons open the Add form pre-filled
+quickAddBar.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-quick]');
+  if (!button) return;
+  const preset = QUICK_PRESETS[button.dataset.quick];
+  if (preset) openAddDialog(preset);
+});
 
 categoryFilter.addEventListener('change', () => {
   selectedCategory = categoryFilter.value;
@@ -461,7 +543,8 @@ itemForm.addEventListener('submit', (event) => {
     category: itemCategoryInput.value.trim() || 'Other',
     quantity: Math.max(0, cleanNumber(parseFloat(itemQuantityInput.value) || 0)),
     unit: itemUnitInput.value.trim() || 'pcs',
-    minLevel: Math.max(0, cleanNumber(parseFloat(itemMinInput.value) || 0))
+    minLevel: Math.max(0, cleanNumber(parseFloat(itemMinInput.value) || 0)),
+    expiryDate: itemExpiryInput.value ? itemExpiryInput.value.trim() : ''
   };
 
   if (!entry.name) return;

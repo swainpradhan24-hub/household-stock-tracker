@@ -160,6 +160,37 @@ body {
   font-weight: 700;
 }
 
+/* Quick-add preset buttons */
+.quick-add {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.quick-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.chip-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip-btn:active {
+  background: var(--bg);
+}
+
 /* Filter toolbar */
 .toolbar {
   margin-bottom: 12px;
@@ -246,6 +277,26 @@ body {
   border: 1px solid var(--low-border);
   font-size: 0.75rem;
   font-weight: 700;
+}
+
+.expiry-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.expiry-tag.is-soon {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.expiry-tag.is-expired {
+  background: var(--low-text);
+  color: #ffffff;
+  border: 1px solid var(--low-text);
 }
 
 .card-bottom {
@@ -361,6 +412,11 @@ body {
 .field label {
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .field input {

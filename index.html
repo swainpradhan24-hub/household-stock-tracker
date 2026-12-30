@@ -39,6 +39,16 @@
     <main>
       <!-- Stock View -->
       <section id="stock-view" class="view">
+        <!-- One-tap presets for common household items -->
+        <div id="quick-add" class="quick-add" aria-label="Quick add common items">
+          <span class="quick-label">Quick add:</span>
+          <button class="chip-btn" type="button" data-quick="rice">+ Rice</button>
+          <button class="chip-btn" type="button" data-quick="atta">+ Atta</button>
+          <button class="chip-btn" type="button" data-quick="oil">+ Oil</button>
+          <button class="chip-btn" type="button" data-quick="milk">+ Milk</button>
+          <button class="chip-btn" type="button" data-quick="soap">+ Soap</button>
+        </div>
+
         <div class="toolbar">
           <label class="sr-only" for="category-filter">Filter by category</label>
           <select id="category-filter" class="select">
@@ -124,6 +134,11 @@
         <label for="item-min">Minimum level</label>
         <input id="item-min" type="number" required min="0" step="any" inputmode="decimal" value="1">
         <small class="hint">Items at or below this number are marked "Low".</small>
+      </div>
+
+      <div class="field">
+        <label for="item-expiry">Expiry date <span class="optional">(optional)</span></label>
+        <input id="item-expiry" type="date">
       </div>
 
       <div class="dialog-actions">

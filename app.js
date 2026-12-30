@@ -133,6 +133,33 @@ function showToast(message) {
   }, 2500);
 }
 
+// Format quantity + unit so "1 packs" displays as "1 pack"
+function formatQty(quantity, unit) {
+  const cleanUnit = unit.trim();
+  if (quantity !== 1) return `${quantity} ${cleanUnit}`;
+
+  const lower = cleanUnit.toLowerCase();
+  const singularMap = {
+    pcs: 'pc',
+    boxes: 'box',
+    loaves: 'loaf',
+    pouches: 'pouch',
+    bunches: 'bunch',
+    dishes: 'dish'
+  };
+
+  if (singularMap[lower]) {
+    return `${quantity} ${singularMap[lower]}`;
+  }
+
+  // Strip trailing "s" from regular plural units (e.g. packs -> pack, bottles -> bottle)
+  if (cleanUnit.length > 3 && lower.endsWith('s') && !lower.endsWith('ss')) {
+    return `${quantity} ${cleanUnit.slice(0, -1)}`;
+  }
+
+  return `${quantity} ${cleanUnit}`;
+}
+
 // Safely escape user text before placing in HTML
 function escapeHtml(text) {
   const div = document.createElement('div');
@@ -200,14 +227,14 @@ function renderStockList() {
             ${low ? '<span class="low-tag">Low</span>' : ''}
             ${renderExpiryTag(item)}
           </div>
-          <p class="item-meta">${escapeHtml(item.category)} · Min: ${item.minLevel} ${escapeHtml(item.unit)}${expiryMeta}</p>
+          <p class="item-meta">${escapeHtml(item.category)} · Min: ${escapeHtml(formatQty(item.minLevel, item.unit))}${expiryMeta}</p>
         </div>
       </div>
 
       <div class="card-bottom">
         <div class="stepper">
           <button class="step-btn" type="button" data-action="decrease" data-id="${item.id}" aria-label="Decrease ${escapeHtml(item.name)}">−</button>
-          <span class="qty-display">${item.quantity} ${escapeHtml(item.unit)}</span>
+          <span class="qty-display">${escapeHtml(formatQty(item.quantity, item.unit))}</span>
           <button class="step-btn" type="button" data-action="increase" data-id="${item.id}" aria-label="Increase ${escapeHtml(item.name)}">+</button>
         </div>
 
@@ -241,7 +268,7 @@ function renderShoppingList(lowItems) {
             ${renderExpiryTag(item)}
           </div>
           <p class="item-meta">
-            ${escapeHtml(item.category)} · Have ${item.quantity} / min ${item.minLevel} ${escapeHtml(item.unit)}
+            ${escapeHtml(item.category)} · Have ${item.quantity} / min ${escapeHtml(formatQty(item.minLevel, item.unit))}
           </p>
         </div>
       </label>
@@ -441,7 +468,7 @@ async function handleImportFile(event) {
 function buildShoppingText(lowItems) {
   const sorted = [...lowItems].sort((a, b) => a.name.localeCompare(b.name));
   const lines = sorted.map(
-    (item) => `- ${item.name} (have ${item.quantity} / min ${item.minLevel} ${item.unit})`
+    (item) => `- ${item.name} (have ${item.quantity} / min ${formatQty(item.minLevel, item.unit)})`
   );
   return `Shopping List:\n${lines.join('\n')}`;
 }
